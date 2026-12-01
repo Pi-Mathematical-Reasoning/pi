@@ -105,8 +105,9 @@ Nothing is published or deployed.
 - On every push to `main`, the `release-please` workflow opens or updates a
   release pull request authored by the organization's release bot, a GitHub
   App installed on this repository (Contents and Pull requests, read and
-  write). The repository secrets `RELEASE_BOT_CLIENT_ID` and
-  `RELEASE_BOT_PRIVATE_KEY` are its credentials. CI runs on it like any other
+  write). Its credentials, `RELEASE_BOT_CLIENT_ID` and
+  `RELEASE_BOT_PRIVATE_KEY`, are secrets of the repository's `release`
+  environment, which deploys from `main` only. CI runs on it like any other
   pull request.
 - **Merging the Release Please pull request is the deliberate, human-reviewed
   act that releases a version.** Nobody creates tags by hand.
