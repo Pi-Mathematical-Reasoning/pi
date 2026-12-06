@@ -119,13 +119,11 @@ kept by [pi-benchmarks](https://github.com/Pi-Mathematical-Reasoning/pi-benchmar
 in case an upstream disappears. `pi eval` tries the mirror first, with the AWS
 CLI and whatever credentials the shell has, and falls back to the upstream
 with a warning. The checksum is checked either way, so both give the same
-results, and each session of a run records where its file came from. To use
-the mirror, sign in first:
-
-```sh
-aws sso login --profile jaws-prod
-export AWS_PROFILE=jaws-prod
-```
+results, and each session of a run records where its file came from. For the
+V2 mirror, set `PI_BENCHMARKS_BUCKET` and `PI_BENCHMARKS_BUCKET_OWNER` from
+the approved binding and set `AWS_PROFILE` to the scoped reader profile. With
+both binding variables unset, Pi uses the legacy mirror recorded in the
+benchmark definition.
 
 ### Scored runs
 
