@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Pi-Mathematical-Reasoning/pi/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* read benchmarks from the configured jaws v2 mirror ([a6fdf92](https://github.com/Pi-Mathematical-Reasoning/pi/commit/a6fdf928a6c4acf3e1e792205e95061914d1ef35))
+
 ## [0.5.0](https://github.com/Pi-Mathematical-Reasoning/pi/compare/v0.4.0...v0.5.0) (2026-11-29)
 
 
