@@ -237,6 +237,38 @@ def test_reads_the_file_from_the_mirror_first(aws, tmp_path):
     assert len(load_problems(benchmark, tmp_path / "data")) == 3
 
 
+def test_reads_from_reviewed_binding_with_upstream_unavailable(aws, tmp_path, monkeypatch):
+    bucket = "example-problems"
+    owner = "111111111111"
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET", bucket)
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET_OWNER", owner)
+    benchmark = benchmark_for(tmp_path, mirror=MIRROR)
+    upstream = tmp_path / "source" / "problems.jsonl"
+    key = MIRROR.split("/", 3)[-1]
+    stored = aws / bucket / key
+    stored.parent.mkdir(parents=True)
+    stored.write_bytes(upstream.read_bytes())
+    upstream.unlink()
+
+    fetched = fetch_file(benchmark, tmp_path / "data")
+
+    assert fetched.source == f"s3://{bucket}/{key}"
+    assert fetched.warnings == []
+    call = json.loads((aws / "calls.jsonl").read_text())
+    assert call[call.index("--expected-bucket-owner") + 1] == owner
+
+
+def test_partial_binding_stops_before_aws_or_upstream(aws, tmp_path, monkeypatch):
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET", "example-problems")
+    monkeypatch.delenv("PI_BENCHMARKS_BUCKET_OWNER", raising=False)
+    benchmark = benchmark_for(tmp_path, mirror=MIRROR)
+
+    with pytest.raises(BenchmarkError, match="PI_BENCHMARKS_BUCKET_OWNER"):
+        fetch_file(benchmark, tmp_path / "data")
+
+    assert not (aws / "calls.jsonl").exists()
+
+
 def test_falls_back_to_the_upstream_when_the_mirror_lacks_the_file(aws, tmp_path):
     benchmark = benchmark_for(tmp_path, mirror=MIRROR)
 

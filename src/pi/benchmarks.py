@@ -8,6 +8,7 @@ first when there is one, and checked against the pin every time they are read.
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -160,10 +161,11 @@ def fetch_file(benchmark: Benchmark, data_dir: Path) -> Fetched:
 
     warnings = []
     content = source = None
-    if benchmark.mirror is not None:
+    mirror, expected_owner = _mirror_binding(benchmark.mirror)
+    if mirror is not None:
         try:
-            content = _checked(benchmark, benchmark.mirror, _from_s3(benchmark.mirror))
-            source = benchmark.mirror
+            content = _checked(benchmark, mirror, _from_s3(mirror, expected_owner))
+            source = mirror
         except BenchmarkError as error:
             warnings.append(f"the mirror did not serve the file, so the upstream will: {error}")
     if content is None:
@@ -182,7 +184,9 @@ def fetch_file(benchmark: Benchmark, data_dir: Path) -> Fetched:
     return Fetched(stored, source, warnings)
 
 
-_S3_URI = re.compile(r"^s3://([a-z0-9][a-z0-9.-]{1,61}[a-z0-9])/(.+)$")
+_S3_BUCKET = r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]"
+_S3_URI = re.compile(rf"^s3://({_S3_BUCKET})/(.+)$")
+_BENCHMARK_MIRROR_PREFIX = "s3://jaws-pi-benchmarks-problems/data/"
 _AWS_ERROR = re.compile(r"An error occurred \(([A-Za-z]+)\)")
 _SIGN_IN = {
     "ExpiredToken",
@@ -191,6 +195,22 @@ _SIGN_IN = {
     "NoCredentials",
     "UnauthorizedSSOToken",
 }
+
+
+def _mirror_binding(mirror: str | None) -> tuple[str | None, str | None]:
+    if mirror is None or not mirror.startswith(_BENCHMARK_MIRROR_PREFIX):
+        return mirror, None
+    bucket = os.environ.get("PI_BENCHMARKS_BUCKET")
+    owner = os.environ.get("PI_BENCHMARKS_BUCKET_OWNER")
+    if bucket is None and owner is None:
+        return mirror, None
+    if not re.fullmatch(_S3_BUCKET, bucket or "") or not re.fullmatch(r"[0-9]{12}", owner or ""):
+        raise BenchmarkError(
+            "set PI_BENCHMARKS_BUCKET and PI_BENCHMARKS_BUCKET_OWNER "
+            "to the reviewed bucket and account"
+        )
+    key = mirror.removeprefix(_BENCHMARK_MIRROR_PREFIX)
+    return f"s3://{bucket}/data/{key}", owner
 
 
 def _from_url(url: str) -> bytes:
@@ -202,12 +222,15 @@ def _from_url(url: str) -> bytes:
         raise BenchmarkError(f"cannot fetch {url}: {error}") from None
 
 
-def _from_s3(uri: str) -> bytes:
+def _from_s3(uri: str, expected_owner: str | None) -> bytes:
     """An object's bytes, through the AWS CLI with whatever credentials the shell has."""
     bucket, key = _S3_URI.match(uri).groups()
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "object"
-        command = ["aws", "s3api", "get-object", "--bucket", bucket, "--key", key, str(target)]
+        command = ["aws", "s3api", "get-object", "--bucket", bucket, "--key", key]
+        if expected_owner:
+            command.extend(["--expected-bucket-owner", expected_owner])
+        command.append(str(target))
         try:
             done = subprocess.run(command, capture_output=True, text=True, timeout=300)
         except FileNotFoundError:
@@ -217,11 +240,7 @@ def _from_s3(uri: str) -> bytes:
         if done.returncode != 0:
             match = _AWS_ERROR.search(done.stderr)
             code = match.group(1) if match else done.stderr.strip() or f"exit {done.returncode}"
-            hint = (
-                " (run `aws sso login --profile jaws-prod` and set AWS_PROFILE=jaws-prod)"
-                if code in _SIGN_IN
-                else ""
-            )
+            hint = " (run `aws sso login` for the selected AWS profile)" if code in _SIGN_IN else ""
             raise BenchmarkError(f"cannot read {uri}: {code}{hint}")
         return target.read_bytes()
 
