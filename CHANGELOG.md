@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/Pi-Mathematical-Reasoning/pi/compare/v0.6.0...v0.6.1) (2026-12-11)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump commitlint CLI and conventional config to 21.3.0 and setup-uv to 10.4.2 ([#35](https://github.com/Pi-Mathematical-Reasoning/pi/issues/35)) ([cda05fc](https://github.com/Pi-Mathematical-Reasoning/pi/commit/cda05fcc3747d359754d2706f8ad862f3b75ccce))
+
 ## [0.6.0](https://github.com/Pi-Mathematical-Reasoning/pi/compare/v0.5.0...v0.6.0) (2026-12-06)
 
 
