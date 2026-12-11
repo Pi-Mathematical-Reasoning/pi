@@ -107,7 +107,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # no v10 major tag exists
+      - uses: astral-sh/setup-uv@v10.4.2 # no v10 major tag exists
         with:
           enable-cache: true
       # uv installs the interpreter that .python-version pins, and --locked
